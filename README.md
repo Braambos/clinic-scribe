@@ -20,7 +20,7 @@ Hosting on GitHub Pages is free.
 ## One-time setup
 1. **OpenAI key:** platform.openai.com → API keys. Add £5 of credit and set a monthly limit.
 2. **Anthropic key:** platform.claude.com → API keys. Add £5 of credit and set a monthly limit.
-3. **Host the app** (it needs an https address for the microphone): put the contents of `dist/` on GitHub Pages, Netlify or Cloudflare Pages.
+3. **Host the app** (it needs an https address for the microphone): put the contents of `docs/` (GitHub Pages serves this folder) on GitHub Pages, Netlify or Cloudflare Pages.
 4. On your phone, open the address in Chrome → menu ⋮ → **Add to Home screen**.
 5. Open the app → ⚙ Settings → paste both keys and your name → Save.
 
@@ -33,6 +33,6 @@ Hosting on GitHub Pages is free.
 ## Developing
 ```
 npm install
-npm run build    # outputs to dist/
+npm run build    # outputs to docs/
 npm run serve    # http://localhost:8080
 ```

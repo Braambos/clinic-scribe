@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "node build.mjs",
-    "serve": "npx --yes http-server dist -p 8080 -c-1"
+    "serve": "npx --yes http-server docs -p 8080 -c-1"
   },
   "keywords": [],
   "author": "",
