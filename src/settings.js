@@ -20,7 +20,7 @@ TREATMENT
 - Client response during and after treatment
 
 ASSESSMENT
-- Clinical impression / working hypothesis (as stated by the therapist only)
+- My clinical impression / working hypothesis (only as I stated it)
 
 PLAN
 - Aftercare advice given

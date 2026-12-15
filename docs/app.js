@@ -20,7 +20,7 @@ TREATMENT
 - Client response during and after treatment
 
 ASSESSMENT
-- Clinical impression / working hypothesis (as stated by the therapist only)
+- My clinical impression / working hypothesis (only as I stated it)
 
 PLAN
 - Aftercare advice given
@@ -52,19 +52,20 @@ new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 You turn a recorded consultation transcript (and/or the therapist's own dictated notes) into accurate treatment records.
 
 Rules:
+- These are the therapist's own notes, so write in the first person as the therapist: "I", "me", "my" (e.g. "I applied STR and MET to R hamstring", "My impression is...", "I advised..."). Never write "the therapist". Refer to the client as "the client" or "Client".
 - Only record what is in the transcript. Never invent findings, test results, pain scores, techniques, dosages or advice.
 - If a template item was not covered, write "Not recorded". Do not guess.
 - The transcript has no speaker labels: work out from context who is the therapist and who is the client.
 - Use concise, professional clinical language in British English. Standard abbreviations are fine (ROM, STR, MET, L/R, NAD).
 - Record the client's own words in quotes where they matter (e.g. description of pain).
 - Leave out small talk and anything not clinically relevant.
-- If anything said suggests a red flag or contraindication (e.g. unexplained weight loss, night pain, numbness/tingling, saddle anaesthesia, suspected DVT, recent fracture, fever, anticoagulants), list it under a final heading "FLAGS FOR THERAPIST REVIEW". Otherwise omit that heading.
+- If anything said suggests a red flag or contraindication (e.g. unexplained weight loss, night pain, numbness/tingling, saddle anaesthesia, suspected DVT, recent fracture, fever, anticoagulants), list it under a final heading "FLAGS FOR MY REVIEW". Otherwise omit that heading.
 - Output plain text only, ready to paste into a practice management system: headings in CAPITALS, "-" for bullet points, no markdown (no #, no **).`,Lx={note:(e,i)=>`Write the treatment note for this ${e.type.toLowerCase()} using exactly this template's headings and order:
 
-${i.template}`,aftercare:(e,i)=>`Write a short, friendly aftercare email to the client, from ${i.therapistName||"the therapist"}${i.clinicName?` at ${i.clinicName}`:""}.
+${i.template}`,aftercare:(e,i)=>`Write a short, friendly aftercare email to the client, in the first person (I / my), from ${i.therapistName||"the therapist"}${i.clinicName?` at ${i.clinicName}`:""}.
 Summarise what was worked on in plain English, the aftercare advice and any exercises exactly as given in the session, and the follow-up plan. Do not add advice that was not given. Start with "Subject:" on the first line. Plain text.`,exercises:()=>`Write a home exercise sheet for the client listing only the exercises/stretches given in the session.
-For each: name, how to do it in 2-3 simple steps, and the sets/reps/hold/frequency stated (write "as advised" if not stated). Add a short safety line: stop and contact the therapist if pain worsens. Plain text.`,letter:(e,i)=>`Write a concise professional letter to the client's GP / referring clinician from ${i.therapistName||"the therapist"}${i.clinicName?`, ${i.clinicName}`:""}.
-Include: reason for attendance, relevant history, assessment findings, treatment given, the therapist's concerns or reason for referral (only as stated), and the request. Use [square brackets] for anything the therapist must fill in (e.g. GP name, client DOB). Plain text.`},vh={note:"Treatment note",aftercare:"Aftercare email",exercises:"Exercise sheet",letter:"GP / referral letter"};async function Jy({kind:e,session:i,settings:t,onText:r}){if(!t.anthropicKey)throw new Error("Add your Anthropic key in Settings first.");let n=new Fm({apiKey:t.anthropicKey,dangerouslyAllowBrowser:!0}),o=(i.transcript||"").trim(),a=(i.typedNotes||"").trim();if(!o&&!a)throw new Error("There is no transcript or typed notes yet.");let l=[`Session date: ${new Date(i.createdAt).toLocaleDateString("en-GB")}`,`Session type: ${i.type}`,o&&`<transcript>
+For each: name, how to do it in 2-3 simple steps, and the sets/reps/hold/frequency stated (write "as advised" if not stated). Write it as from me, the therapist, to the client. Add a short safety line: stop and contact me if pain worsens. Plain text.`,letter:(e,i)=>`Write a concise professional letter, in the first person (I / my), to the client's GP / referring clinician from ${i.therapistName||"the therapist"}${i.clinicName?`, ${i.clinicName}`:""}.
+Include: reason for attendance, relevant history, assessment findings, treatment given, my concerns or reason for referral (only as stated), and the request. Use [square brackets] for anything I need to fill in (e.g. GP name, client DOB). Plain text.`},vh={note:"Treatment note",aftercare:"Aftercare email",exercises:"Exercise sheet",letter:"GP / referral letter"};async function Jy({kind:e,session:i,settings:t,onText:r}){if(!t.anthropicKey)throw new Error("Add your Anthropic key in Settings first.");let n=new Fm({apiKey:t.anthropicKey,dangerouslyAllowBrowser:!0}),o=(i.transcript||"").trim(),a=(i.typedNotes||"").trim();if(!o&&!a)throw new Error("There is no transcript or typed notes yet.");let l=[`Session date: ${new Date(i.createdAt).toLocaleDateString("en-GB")}`,`Session type: ${i.type}`,o&&`<transcript>
 ${o}
 </transcript>`,a&&`<therapist_notes>
 ${a}

@@ -1,6 +1,6 @@
 // Caches the app itself so it opens instantly and without signal.
 // API calls (OpenAI, Anthropic) are never cached.
-const CACHE = "clinic-scribe-v1";
+const CACHE = "clinic-scribe-v2";
 const SHELL = ["./", "index.html", "app.js", "style.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
