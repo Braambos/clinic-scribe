@@ -83,6 +83,14 @@ export async function generateDoc({ kind, session, settings, onText }) {
     .map((b) => b.text)
     .join("")
     .trim();
-  if (msg.stop_reason === "max_tokens") return text + "\n\n[Output was cut off - please regenerate.]";
-  return text;
+  // What this call actually used, for the spending dashboard.
+  const usage = {
+    kind,
+    model: msg.model || settings.noteModel,
+    inputTokens: msg.usage?.input_tokens || 0,
+    outputTokens: msg.usage?.output_tokens || 0,
+    at: new Date().toISOString(),
+  };
+  if (msg.stop_reason === "max_tokens") return { text: text + "\n\n[Output was cut off - please regenerate.]", usage };
+  return { text, usage };
 }

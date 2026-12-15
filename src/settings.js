@@ -35,6 +35,7 @@ const DEFAULTS = {
   clinicName: "",
   template: DEFAULT_TEMPLATE,
   extraInstructions: "",
+  usdToGbp: 0.75,
 };
 
 const KEY = "clinic-scribe-settings";

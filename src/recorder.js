@@ -11,7 +11,7 @@ function pickMime() {
 
 export class ChunkedRecorder {
   constructor({ onChunk, onLevel }) {
-    this.onChunk = onChunk; // (blob, index) => void
+    this.onChunk = onChunk; // (blob, index, durationMs) => void
     this.onLevel = onLevel; // (0..1) => void
     this.index = 0;
     this.state = "idle";
@@ -34,10 +34,12 @@ export class ChunkedRecorder {
     const rec = new MediaRecorder(this.stream, this.mime ? { mimeType: this.mime } : undefined);
     const parts = [];
     const index = this.index++;
+    const startMs = this.elapsed(); // recorded time when this part began
     rec.ondataavailable = (e) => e.data && e.data.size && parts.push(e.data);
     rec.onstop = () => {
       const blob = new Blob(parts, { type: rec.mimeType || this.mime || "audio/webm" });
-      if (blob.size > 2000) this.onChunk(blob, index);
+      const durationMs = Math.max(0, (rec._endMs ?? this.elapsed()) - startMs);
+      if (blob.size > 2000) this.onChunk(blob, index, durationMs);
     };
     rec.start(1000);
     this.rec = rec;
@@ -47,6 +49,7 @@ export class ChunkedRecorder {
 
   _rotate() {
     if (this.state !== "recording") return;
+    this.rec._endMs = this.elapsed();
     this.rec.stop();
     this._startSegment();
   }
@@ -76,7 +79,10 @@ export class ChunkedRecorder {
     if (this.state === "recording") this.elapsedMs += Date.now() - this._segmentStart;
     clearTimeout(this._timer);
     this.state = "idle";
-    if (this.rec && this.rec.state !== "inactive") this.rec.stop();
+    if (this.rec && this.rec.state !== "inactive") {
+      this.rec._endMs = this.elapsedMs;
+      this.rec.stop();
+    }
     this.stream.getTracks().forEach((t) => t.stop());
     cancelAnimationFrame(this._raf);
     if (this._audioCtx) this._audioCtx.close();

@@ -3,6 +3,7 @@ import { getSettings, saveSettings, resetTemplate } from "./settings.js";
 import { ChunkedRecorder } from "./recorder.js";
 import { transcribe } from "./transcribe.js";
 import { generateDoc, DOC_LABELS } from "./notes.js";
+import { renderCostsView, sessionCost } from "./costs.js";
 
 const $app = document.getElementById("app");
 const esc = (s = "") =>
@@ -53,6 +54,8 @@ async function processChunk(chunk) {
     const s = await db.getSession(chunk.sessionId);
     if (s) {
       s.transcriptParts = { ...(s.transcriptParts || {}), [chunk.index]: text };
+      s.costs = s.costs || { transcribedMs: s.durationMs || 0 };
+      s.costs.transcribedMs = (s.costs.transcribedMs || 0) + (chunk.durationMs || 0);
       if (!s.transcriptEdited) s.transcript = joinParts(s);
       s.transcribeError = "";
       await db.saveSession(s);
@@ -86,6 +89,7 @@ async function route() {
   if (h === "#/") return renderHome();
   if (h === "#/new") return renderNew();
   if (h === "#/settings") return renderSettings();
+  if (h === "#/costs") return renderCosts();
   const m = h.match(/^#\/s\/(.+)$/);
   if (m) return renderSession(m[1]);
   location.hash = "#/";
@@ -96,7 +100,7 @@ function header(title, back) {
   return `<header class="bar">
     ${back ? `<a class="icon-btn" href="${back}" aria-label="Back">&larr;</a>` : `<span class="brand">●</span>`}
     <h1>${esc(title)}</h1>
-    ${back ? "" : `<a class="icon-btn" href="#/settings" aria-label="Settings">⚙</a>`}
+    ${back ? "" : `<a class="icon-btn" href="#/costs" aria-label="Spending">£</a><a class="icon-btn" href="#/settings" aria-label="Settings">⚙</a>`}
   </header>`;
 }
 
@@ -176,6 +180,7 @@ function renderNew() {
       transcript: "",
       typedNotes: "",
       docs: {},
+      costs: { transcribedMs: 0, generations: [] },
     });
     if (mode === "record") await startRecording(s.id);
     location.hash = `#/s/${s.id}`;
@@ -188,8 +193,8 @@ async function startRecording(sessionId) {
     return;
   }
   recorder = new ChunkedRecorder({
-    onChunk: async (blob, index) => {
-      const chunk = { id: db.uid(), sessionId, index, blob, createdAt: Date.now() };
+    onChunk: async (blob, index, durationMs) => {
+      const chunk = { id: db.uid(), sessionId, index, blob, durationMs, createdAt: Date.now() };
       await db.putAudio(chunk); // kept until transcribed, so nothing is lost if the network drops
       processChunk(chunk);
     },
@@ -238,7 +243,7 @@ async function renderSession(id, { keepScroll } = {}) {
 
   $app.innerHTML = `${header(s.clientName || "Session", "#/")}
   <main class="stack">
-    <div class="muted small">${esc(s.type)} · ${fmtDate(s.createdAt)}${s.consent ? " · consent recorded" : ""}</div>
+    <div class="muted small">${esc(s.type)} · ${fmtDate(s.createdAt)}${s.consent ? " · consent recorded" : ""}${costLabel(s)}</div>
 
     ${
       isRec
@@ -363,7 +368,7 @@ async function renderSession(id, { keepScroll } = {}) {
     const ta = document.getElementById("doc");
     try {
       const cur = await db.getSession(id);
-      const text = await generateDoc({
+      const { text, usage } = await generateDoc({
         kind: active,
         session: cur,
         settings: getSettings(),
@@ -371,6 +376,8 @@ async function renderSession(id, { keepScroll } = {}) {
       });
       const latest = await db.getSession(id);
       latest.docs = { ...(latest.docs || {}), [active]: text };
+      latest.costs = latest.costs || { transcribedMs: latest.durationMs || 0 };
+      latest.costs.generations = [...(latest.costs.generations || []), usage];
       await db.saveSession(latest);
       renderSession(id, { keepScroll: true });
     } catch (err) {
@@ -410,6 +417,29 @@ function statusLine(s, busy, waiting) {
   return "";
 }
 
+// ---------- Spending ----------
+function costLabel(s) {
+  const c = sessionCost(s);
+  if (!c.total) return "";
+  const p = c.total * (Number(getSettings().usdToGbp) || 0.75) * 100;
+  return ` · <a href="#/costs">cost ${p < 100 ? (p < 10 ? p.toFixed(1) : Math.round(p)) + "p" : "£" + (p / 100).toFixed(2)}</a>`;
+}
+
+let costPeriod = "month";
+async function renderCosts() {
+  renderCostsView({
+    root: $app,
+    sessions: await db.listSessions(),
+    settings: getSettings(),
+    headerHtml: header("Spending", "#/"),
+    period: costPeriod,
+    onPeriod: (p) => {
+      costPeriod = p;
+      renderCosts();
+    },
+  });
+}
+
 // ---------- Settings ----------
 function renderSettings() {
   const c = getSettings();
@@ -437,6 +467,10 @@ function renderSettings() {
       <label>Standing preferences (optional)<textarea name="extraInstructions" rows="3" placeholder="e.g. Always record pressure as light / medium / deep. Use 'client' not 'patient'.">${esc(c.extraInstructions)}</textarea></label>
 
       <button class="btn primary big">Save settings</button>
+
+      <h2>Spending</h2>
+      <a class="btn" href="#/costs">Open spending dashboard</a>
+      <label>Exchange rate: $1 = £<input name="usdToGbp" type="number" step="0.01" min="0.1" max="2" value="${esc(c.usdToGbp)}"></label>
 
       <h2>Your data</h2>
       <p class="muted small">Notes are kept on this phone only. Audio is deleted once it has been transcribed.</p>
